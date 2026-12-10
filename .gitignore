@@ -3,3 +3,6 @@ scop
 *.o
 
 /obj
+/glfw
+/external
+/.venv
