@@ -5,6 +5,7 @@
 
 #include "shader.hpp"
 #include "bmp.hpp"
+#include "transform.hpp"
 
 const unsigned int WINDOW_WIDTH = 800;
 const unsigned int WINDOW_HEIGHT = 600;
@@ -145,9 +146,20 @@ int main() {
 			glClearColor(0.f, 0.f, 0.f, 0.f);
 			glClear(GL_COLOR_BUFFER_BIT);
 
-			// draw
+			// bind texture
 			glBindTexture(GL_TEXTURE_2D, texture);
+
+			// create transformations
+			Transform transform;
+			transform.translate(0.5f, -0.5f, 0.0f);
+			transform.rotate(0.0f, 0.0f, (float)glfwGetTime() * 10.0f); // rotate over time
+			Matrix4 modelMatrix = transform.getModelMatrix();
+
+			// get the uniform location and set the model matrix
 			shader.use();
+			GLint transformLoc = glGetUniformLocation(shader.id(), "transform");
+			glUniformMatrix4fv(transformLoc, 1, GL_TRUE, &modelMatrix.data[0][0]);
+
 			glBindVertexArray(VAO);
 			// glDrawArrays(GL_TRIANGLES, 0, 3);
 			glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
