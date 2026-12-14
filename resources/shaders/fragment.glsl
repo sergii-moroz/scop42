@@ -1,7 +1,13 @@
 #version 410 core
-in vec3 vertexColor;
 out vec4 fragColor;
 
+in vec3 vertexColor;
+in vec2 texCoord;
+
+uniform sampler2D ourTexture;
+
 void main() {
-	fragColor = vec4(vertexColor, 1.0);
+	fragColor = texture(ourTexture, texCoord);
+	// * vec4(vertexColor, 1.0);
+	// fragColor = vec4(vertexColor, 1.0);
 }
