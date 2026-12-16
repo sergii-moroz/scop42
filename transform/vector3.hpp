@@ -7,12 +7,19 @@ class Vector3 {
 
 		Vector3();
 		Vector3(float x, float y, float z);
-		~Vector3();
 
 		Vector3 operator+(const Vector3 &other) const;
 		Vector3 operator-(const Vector3 &other) const;
 		Vector3 operator*(float scalar) const;
 		Vector3 operator/(float scalar) const;
+		Vector3& operator+=(const Vector3 &other);
+		Vector3& operator-=(const Vector3 &other);
+
+		float length() const;
+
+		static Vector3 normalize(const Vector3 &v);
+		static Vector3 cross(const Vector3 &v, const Vector3 &w);
+		static float dot(const Vector3 &v, const Vector3 &w);
 };
 
 #endif
