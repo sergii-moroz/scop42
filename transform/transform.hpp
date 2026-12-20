@@ -7,7 +7,6 @@
 class Transform {
 	public:
 		Vector3 position;
-		Vector3 rotation;
 
 		Transform();
 		~Transform();
@@ -16,6 +15,9 @@ class Transform {
 		void rotate(float x, float y, float z);
 
 		Matrix4 getModelMatrix() const;
+
+	private:
+		Matrix4 rotation_;
 };
 
 #endif
