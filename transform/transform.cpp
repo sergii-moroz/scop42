@@ -30,3 +30,8 @@ Matrix4 Transform::getModelMatrix() const {
 	Matrix4 fromPivot = Matrix4::translation(-pivot_.x, -pivot_.y, -pivot_.z);
 	return translationMatrix * toPivot * rotation_ * fromPivot;
 }
+
+void Transform::reset() {
+	position = Vector3(0.0f, 0.0f, 0.0f);
+	rotation_ = Matrix4::identity();
+}

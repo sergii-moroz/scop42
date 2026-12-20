@@ -16,6 +16,7 @@ class Transform {
 		void setPivot(const Vector3 &pivot);
 
 		Matrix4 getModelMatrix() const;
+		void reset();
 
 	private:
 		Matrix4 rotation_;
