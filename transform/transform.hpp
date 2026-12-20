@@ -13,11 +13,13 @@ class Transform {
 
 		void translate(float x, float y, float z);
 		void rotate(float x, float y, float z);
+		void setPivot(const Vector3 &pivot);
 
 		Matrix4 getModelMatrix() const;
 
 	private:
 		Matrix4 rotation_;
+		Vector3 pivot_;
 };
 
 #endif
