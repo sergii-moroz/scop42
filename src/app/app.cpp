@@ -9,6 +9,7 @@ namespace {
 const float OBJECT_MOVE_SPEED = 1.5f;
 const float OBJECT_ROTATE_SPEED = 50.0f;
 const float TEXTURE_TRANSITION_SPEED = 2.0f;
+const float CAMERA_FIELD_OF_VIEW = 45.0f;
 }
 
 App::App(Window &window, const Mesh &mesh, const BMP &textureImage)
@@ -207,7 +208,7 @@ void App::renderFrame() {
 	const Matrix4 modelMatrix = modelTransform_.getModelMatrix();
 	const Matrix4 viewMatrix = camera_.getViewMatrix();
 	const Matrix4 projectionMatrix =
-		Matrix4::perspective(camera_.zoom, aspectRatio, 0.1f, 100.0f);
+		Matrix4::perspective(CAMERA_FIELD_OF_VIEW, aspectRatio, 0.1f, 100.0f);
 
 	const GLint modelLocation = glGetUniformLocation(shader_.id(), "model");
 	const GLint viewLocation = glGetUniformLocation(shader_.id(), "view");
