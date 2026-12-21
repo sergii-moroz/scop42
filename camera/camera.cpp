@@ -1,5 +1,7 @@
-#include "camera.hpp"
 #include <cmath>
+#include <iostream>
+
+#include "camera.hpp"
 
 namespace {
 constexpr float YAW = -90.0f;
@@ -33,6 +35,10 @@ void Camera::processKeyboard(CameraMovement direction, float deltaTime) {
 		position -= right * velocity;
 	if (direction == RIGHT)
 		position += right * velocity;
+	if (direction == UP)
+		position += up * velocity;
+	if (direction == DOWN)
+		position -= up * velocity;
 }
 
 void Camera::processMouseMovement(float xoffset, float yoffset, GLboolean constrainPitch) {
@@ -54,10 +60,11 @@ void Camera::processMouseMovement(float xoffset, float yoffset, GLboolean constr
 
 void Camera::processMouseScroll(float yoffset) {
 	zoom -= (float)yoffset;
-	if (zoom < 1.0f)
-		zoom = 1.0f;
-	if (zoom > 45.0f)
-		zoom = 45.0f;
+	std::cout << "zoom: " << zoom << std::endl;
+	if (zoom < 0.001f)
+		zoom = 0.001f;
+	if (zoom > 1000.0f)
+		zoom = 1000.0f;
 }
 
 void Camera::updateCameraVectors() {
