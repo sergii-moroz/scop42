@@ -1,5 +1,5 @@
 #include <iostream>
-#include <cstdlib>
+#include <stdexcept>
 #include <glad/glad.h>
 
 #include "window.hpp"
@@ -13,15 +13,20 @@ Window::Window(const char *title, int width, int height) : framebufferWidth_(wid
 	window_ = glfwCreateWindow(width, height, title, nullptr, nullptr);
 
 	if(!window_) {
-		std::cerr << "Window creation error" << std::endl;
-		std::exit(EXIT_FAILURE);
+		throw std::runtime_error("Failed to create GLFW window");
 	}
 
 	glfwMakeContextCurrent(window_);
 	glfwGetFramebufferSize(window_, &framebufferWidth_, &framebufferHeight_);
 	glfwSwapInterval(1);
 
-	initGlad();
+	try {
+		initGlad();
+	} catch (...) {
+		glfwDestroyWindow(window_);
+		window_ = nullptr;
+		throw;
+	}
 	info();
 
 	glEnable(GL_DEPTH_TEST);
@@ -30,8 +35,6 @@ Window::Window(const char *title, int width, int height) : framebufferWidth_(wid
 	glfwSetWindowUserPointer(window_, this);
 	glfwSetFramebufferSizeCallback(window_, framebufferSizeCallback);
 	glfwSetKeyCallback(window_, keyCallback);
-	// glfwSetScrollCallback(window_, scrollCallback);
-	// glfwSetCursorPosCallback(window_, cursorPosCallback);
 }
 
 Window::~Window() {
@@ -49,14 +52,6 @@ void Window::keyCallback(GLFWwindow *window, int key, int scancode, int action, 
 	}
 }
 
-// void Window::scrollCallback(GLFWwindow *window, double xoffset, double yoffset) {
-// 	std::cout << "TODO: scrollCallback undefined!" << std::endl;
-// }
-
-// void Window::cursorPosCallback(GLFWwindow *, double xPosIn, double yPosIn) {
-// 	std::cout << "TODO: cursorPosCallback undefined!" << std::endl;
-// }
-
 void Window::framebufferSizeCallback(GLFWwindow *window, int width, int height) {
 	glViewport(0, 0, width, height);
 
@@ -68,10 +63,8 @@ void Window::framebufferSizeCallback(GLFWwindow *window, int width, int height) 
 }
 
 void Window::initGlad() {
-	// glad: load all OpenGL function pointers
 	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
-		std::cerr << "ERROR::GLAD::INITIALIZATION::FAILED" << std::endl;
-		std::exit(EXIT_FAILURE);
+		throw std::runtime_error("Failed to initialize GLAD");
 	}
 }
 

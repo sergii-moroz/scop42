@@ -1,4 +1,5 @@
 #include <iostream>
+#include <stdexcept>
 #include <GLFW/glfw3.h>
 
 #include "InitGlfw.hpp"
@@ -7,8 +8,7 @@ InitGlfw::InitGlfw() {
 	glfwSetErrorCallback(glfwErrorCallback);
 
 	if (glfwInit() != GLFW_TRUE) {
-		std::cerr << "ERROR::GLFW::InitGlfw::FAILED" << std::endl;
-		std::exit(EXIT_FAILURE);
+		throw std::runtime_error("Failed to initialize GLFW");
 	}
 }
 
