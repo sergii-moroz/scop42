@@ -62,6 +62,10 @@ App::App(Window &window, const Mesh &mesh, const BMP &textureImage)
 		2, 1, GL_UNSIGNED_INT, vertexStride,
 		reinterpret_cast<void*>(offsetof(Vertex, faceId)));
 	glEnableVertexAttribArray(2);
+	glVertexAttribPointer(
+		3, 3, GL_FLOAT, GL_FALSE, vertexStride,
+		reinterpret_cast<void*>(offsetof(Vertex, normal)));
+	glEnableVertexAttribArray(3);
 	glBindVertexArray(0);
 
 	glGenTextures(1, &texture_);
@@ -191,6 +195,12 @@ void App::processInput(float deltaTime) {
 		textureEnabled_ = !textureEnabled_;
 	}
 	textureKeyWasDown_ = textureKeyDown;
+
+	const bool grayscaleKeyDown = glfwGetKey(window, GLFW_KEY_G) == GLFW_PRESS;
+	if (grayscaleKeyDown && !grayscaleKeyWasDown_) {
+		grayscaleEnabled_ = !grayscaleEnabled_;
+	}
+	grayscaleKeyWasDown_ = grayscaleKeyDown;
 }
 
 void App::renderFrame() {
@@ -199,6 +209,7 @@ void App::renderFrame() {
 
 	shader_.use();
 	shader_.setFloat("textureMix", textureMix_);
+	shader_.setBool("grayscaleMode", grayscaleEnabled_);
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, texture_);
 

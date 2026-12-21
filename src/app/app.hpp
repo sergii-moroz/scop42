@@ -35,6 +35,8 @@ class App {
 		GLuint elementBuffer_ = 0;
 		GLuint texture_ = 0;
 		GLsizei indexCount_ = 0;
+		bool grayscaleEnabled_ = false;
+		bool grayscaleKeyWasDown_ = false;
 		bool textureEnabled_ = false;
 		bool textureKeyWasDown_ = false;
 		float textureMix_ = 0.0f;

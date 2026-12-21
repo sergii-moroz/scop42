@@ -1,6 +1,7 @@
 #include "mesh.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -56,7 +57,7 @@ bool Mesh::loadObj(const std::string &filepath) {
 
 			while (iss >> token) {
 				IndexPair pair = parseFaceToken(token, tempPositions.size(), tempTexCoors.size());
-				if (pair.posIdx < 0) continue;
+				if (pair.posIdx < 0 || static_cast<size_t>(pair.posIdx) >= tempPositions.size()) continue;
 
 				// Pack two 32-bit ints into one 64-bit key for fast lookup
 				uint64_t key = (static_cast<uint64_t>(static_cast<uint32_t>(pair.posIdx)) << 32) |
@@ -82,6 +83,40 @@ bool Mesh::loadObj(const std::string &filepath) {
 					faceIndeces.push_back(newIndex);
 				}
 			} // while end
+
+			if (faceIndeces.size() >= 3) {
+				const Vec3 &origin = vertices_[faceIndeces[0]].position;
+				const Vec3 &point1 = vertices_[faceIndeces[1]].position;
+				const Vec3 &point2 = vertices_[faceIndeces[2]].position;
+				Vec3 edge1;
+				edge1.x = point1.x - origin.x;
+				edge1.y = point1.y - origin.y;
+				edge1.z = point1.z - origin.z;
+				Vec3 edge2;
+				edge2.x = point2.x - origin.x;
+				edge2.y = point2.y - origin.y;
+				edge2.z = point2.z - origin.z;
+				Vec3 normal;
+				normal.x = edge1.y * edge2.z - edge1.z * edge2.y;
+				normal.y = edge1.z * edge2.x - edge1.x * edge2.z;
+				normal.z = edge1.x * edge2.y - edge1.y * edge2.x;
+				const float normalLength = std::sqrt(
+					normal.x * normal.x
+					+ normal.y * normal.y
+					+ normal.z * normal.z);
+				if (normalLength > 0.0f) {
+					normal.x /= normalLength;
+					normal.y /= normalLength;
+					normal.z /= normalLength;
+				} else {
+					normal.x = 0.0f;
+					normal.y = 0.0f;
+					normal.z = 1.0f;
+				}
+				for (unsigned int vertexIndex : faceIndeces) {
+					vertices_[vertexIndex].normal = normal;
+				}
+			}
 
 			// fan triangulation for triangles (3) and quads/n-gons (4+)
 			for (size_t i = 1; i+1 < faceIndeces.size(); i++) {

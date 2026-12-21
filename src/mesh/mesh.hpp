@@ -18,6 +18,7 @@ struct Vec3 {
 struct Vertex {
 	Vec3 position;
 	Vec2 texCoord;
+	Vec3 normal;
 	unsigned int faceId = 0;
 };
 
