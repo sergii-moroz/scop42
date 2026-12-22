@@ -33,9 +33,6 @@ class Mesh {
 	const std::vector<unsigned int>& getIndices() const;
 
 	private:
-	static int resolveIndex(const std::string &, size_t);
-	static IndexPair parseFaceToken(const std::string &, size_t, size_t);
-
 	std::vector<Vertex> vertices_;
 	std::vector<unsigned int> indecies_;
 };
