@@ -85,9 +85,9 @@ App::App(Window &window, const Mesh &mesh, const BMP &textureImage)
 	shader_.use();
 	shader_.setInt("ourTexture", 0);
 
-	const Vec3 &firstPosition = vertices.front().position;
-	Vec3 minimum = firstPosition;
-	Vec3 maximum = firstPosition;
+	const Vector3 &firstPosition = vertices.front().position;
+	Vector3 minimum = firstPosition;
+	Vector3 maximum = firstPosition;
 	for (const Vertex &vertex : vertices) {
 		minimum.x = std::min(minimum.x, vertex.position.x);
 		minimum.y = std::min(minimum.y, vertex.position.y);

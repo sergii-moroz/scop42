@@ -1,7 +1,6 @@
 #include "mesh.hpp"
 
 #include <algorithm>
-#include <cmath>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -20,7 +19,7 @@ bool Mesh::loadObj(const std::string &filepath) {
 		return false;
 	}
 
-	std::vector<Vec3> tempPositions;
+	std::vector<Vector3> tempPositions;
 	std::vector<Vec2> tempTexCoors;
 	std::vector<bool> vertexHasTexCoords;
 	std::unordered_map<uint64_t, unsigned int> uniqueVertexMap;
@@ -40,7 +39,7 @@ bool Mesh::loadObj(const std::string &filepath) {
 		}
 
 		if (keyword == "v") {
-			Vec3 pos{};
+			Vector3 pos;
 			if (iss >> pos.x >> pos.y >> pos.z) {
 				tempPositions.push_back(pos);
 			}
@@ -85,36 +84,16 @@ bool Mesh::loadObj(const std::string &filepath) {
 			} // while end
 
 			if (faceIndeces.size() >= 3) {
-				const Vec3 &origin = vertices_[faceIndeces[0]].position;
-				const Vec3 &point1 = vertices_[faceIndeces[1]].position;
-				const Vec3 &point2 = vertices_[faceIndeces[2]].position;
-				Vec3 edge1;
-				edge1.x = point1.x - origin.x;
-				edge1.y = point1.y - origin.y;
-				edge1.z = point1.z - origin.z;
-				Vec3 edge2;
-				edge2.x = point2.x - origin.x;
-				edge2.y = point2.y - origin.y;
-				edge2.z = point2.z - origin.z;
-				Vec3 normal;
-				normal.x = edge1.y * edge2.z - edge1.z * edge2.y;
-				normal.y = edge1.z * edge2.x - edge1.x * edge2.z;
-				normal.z = edge1.x * edge2.y - edge1.y * edge2.x;
-				const float normalLength = std::sqrt(
-					normal.x * normal.x
-					+ normal.y * normal.y
-					+ normal.z * normal.z);
-				if (normalLength > 0.0f) {
-					normal.x /= normalLength;
-					normal.y /= normalLength;
-					normal.z /= normalLength;
-				} else {
-					normal.x = 0.0f;
-					normal.y = 0.0f;
-					normal.z = 1.0f;
-				}
+				const Vector3 &origin = vertices_[faceIndeces[0]].position;
+				const Vector3 &point1 = vertices_[faceIndeces[1]].position;
+				const Vector3 &point2 = vertices_[faceIndeces[2]].position;
+				const Vector3 normal = Vector3::cross(point1 - origin, point2 - origin);
+				const float normalLength = normal.length();
+				const Vector3 faceNormal = normalLength > 0.0f
+					? normal / normalLength
+					: Vector3(0.0f, 0.0f, 1.0f);
 				for (unsigned int vertexIndex : faceIndeces) {
-					vertices_[vertexIndex].normal = normal;
+					vertices_[vertexIndex].normal = faceNormal;
 				}
 			}
 
@@ -130,8 +109,8 @@ bool Mesh::loadObj(const std::string &filepath) {
 
 	if (!vertices_.empty()
 		&& std::find(vertexHasTexCoords.begin(), vertexHasTexCoords.end(), false) != vertexHasTexCoords.end()) {
-		Vec3 minimum = vertices_.front().position;
-		Vec3 maximum = vertices_.front().position;
+		Vector3 minimum = vertices_.front().position;
+		Vector3 maximum = vertices_.front().position;
 		for (const Vertex &vertex : vertices_) {
 			minimum.x = std::min(minimum.x, vertex.position.x);
 			minimum.y = std::min(minimum.y, vertex.position.y);
@@ -158,7 +137,7 @@ bool Mesh::loadObj(const std::string &filepath) {
 			vAxis = 2;
 		}
 
-		const auto component = [](const Vec3 &position, int axis) {
+		const auto component = [](const Vector3 &position, int axis) {
 			if (axis == 0) return position.x;
 			if (axis == 1) return position.y;
 			return position.z;
