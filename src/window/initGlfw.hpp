@@ -8,8 +8,8 @@ class InitGlfw {
 	InitGlfw();
 	~InitGlfw();
 
-	InitGlfw(const InitGlfw &);
-	InitGlfw & operator=(const InitGlfw &);
+	InitGlfw(const InitGlfw &) = delete;
+	InitGlfw & operator=(const InitGlfw &) = delete;
 
 	static void glfwErrorCallback(int code, const char *description);
 

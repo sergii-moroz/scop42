@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <iomanip>
 #include <limits>
+#include <sstream>
 #include <stdexcept>
 
 namespace {
@@ -10,6 +12,16 @@ const float OBJECT_MOVE_SPEED = 1.5f;
 const float OBJECT_ROTATE_SPEED = 50.0f;
 const float TEXTURE_TRANSITION_SPEED = 2.0f;
 const float CAMERA_FIELD_OF_VIEW = 45.0f;
+
+void checkOpenGLError(const char *operation) {
+	const GLenum error = glGetError();
+	if (error != GL_NO_ERROR) {
+		std::ostringstream message;
+		message << operation << " failed with OpenGL error 0x"
+			<< std::hex << error;
+		throw std::runtime_error(message.str());
+	}
+}
 }
 
 App::App(Window &window, const Mesh &mesh, const BMP &textureImage)
@@ -17,6 +29,15 @@ App::App(Window &window, const Mesh &mesh, const BMP &textureImage)
 	  mesh_(mesh),
 	  textureImage_(textureImage),
 	  shader_("resources/shaders/vertex.glsl", "resources/shaders/fragment.glsl") {
+	try {
+		initialize();
+	} catch (...) {
+		releaseGraphicsResources();
+		throw;
+	}
+}
+
+void App::initialize() {
 	const std::vector<Vertex> &vertices = mesh_.getVertices();
 	const std::vector<unsigned int> &indices = mesh_.getIndices();
 	if (vertices.empty() || indices.empty()) {
@@ -24,6 +45,12 @@ App::App(Window &window, const Mesh &mesh, const BMP &textureImage)
 	}
 	if (indices.size() > static_cast<size_t>(std::numeric_limits<GLsizei>::max())) {
 		throw std::runtime_error("Mesh has too many indices to draw");
+	}
+	const size_t maxBufferSize =
+		static_cast<size_t>(std::numeric_limits<GLsizeiptr>::max());
+	if (vertices.size() > maxBufferSize / sizeof(Vertex)
+		|| indices.size() > maxBufferSize / sizeof(unsigned int)) {
+		throw std::runtime_error("Mesh buffers are too large for OpenGL");
 	}
 	if (textureImage_.getData() == nullptr) {
 		throw std::runtime_error("Cannot create app with an empty texture");
@@ -33,6 +60,9 @@ App::App(Window &window, const Mesh &mesh, const BMP &textureImage)
 	glGenVertexArrays(1, &vertexArray_);
 	glGenBuffers(1, &vertexBuffer_);
 	glGenBuffers(1, &elementBuffer_);
+	if (vertexArray_ == 0 || vertexBuffer_ == 0 || elementBuffer_ == 0) {
+		throw std::runtime_error("Failed to create OpenGL mesh buffers");
+	}
 	glBindVertexArray(vertexArray_);
 
 	glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer_);
@@ -67,8 +97,12 @@ App::App(Window &window, const Mesh &mesh, const BMP &textureImage)
 		reinterpret_cast<void*>(offsetof(Vertex, normal)));
 	glEnableVertexAttribArray(3);
 	glBindVertexArray(0);
+	checkOpenGLError("OpenGL mesh buffer setup");
 
 	glGenTextures(1, &texture_);
+	if (texture_ == 0) {
+		throw std::runtime_error("Failed to create OpenGL texture");
+	}
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, texture_);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
@@ -81,6 +115,7 @@ App::App(Window &window, const Mesh &mesh, const BMP &textureImage)
 		textureImage_.getWidth(), textureImage_.getHeight(), 0,
 		GL_RGB, GL_UNSIGNED_BYTE, textureImage_.getData());
 	glGenerateMipmap(GL_TEXTURE_2D);
+	checkOpenGLError("OpenGL texture setup");
 
 	shader_.use();
 	shader_.setInt("ourTexture", 0);
@@ -103,17 +138,25 @@ App::App(Window &window, const Mesh &mesh, const BMP &textureImage)
 }
 
 App::~App() {
+	releaseGraphicsResources();
+}
+
+void App::releaseGraphicsResources() noexcept {
 	if (texture_ != 0) {
 		glDeleteTextures(1, &texture_);
+		texture_ = 0;
 	}
 	if (elementBuffer_ != 0) {
 		glDeleteBuffers(1, &elementBuffer_);
+		elementBuffer_ = 0;
 	}
 	if (vertexBuffer_ != 0) {
 		glDeleteBuffers(1, &vertexBuffer_);
+		vertexBuffer_ = 0;
 	}
 	if (vertexArray_ != 0) {
 		glDeleteVertexArrays(1, &vertexArray_);
+		vertexArray_ = 0;
 	}
 }
 
@@ -133,7 +176,7 @@ void App::run() {
 			textureMix_ = std::max(textureMix_ - transitionStep, targetTextureMix);
 		}
 
-		if (window_.framebufferHeight() == 0) {
+		if (window_.framebufferWidth() == 0 || window_.framebufferHeight() == 0) {
 			window_.pollEvents();
 			continue;
 		}
@@ -224,6 +267,9 @@ void App::renderFrame() {
 	const GLint modelLocation = glGetUniformLocation(shader_.id(), "model");
 	const GLint viewLocation = glGetUniformLocation(shader_.id(), "view");
 	const GLint projectionLocation = glGetUniformLocation(shader_.id(), "projection");
+	if (modelLocation == -1 || viewLocation == -1 || projectionLocation == -1) {
+		throw std::runtime_error("Required transform uniform is missing from the shader");
+	}
 	glUniformMatrix4fv(modelLocation, 1, GL_TRUE, &modelMatrix.data[0][0]);
 	glUniformMatrix4fv(viewLocation, 1, GL_TRUE, &viewMatrix.data[0][0]);
 	glUniformMatrix4fv(projectionLocation, 1, GL_TRUE, &projectionMatrix.data[0][0]);

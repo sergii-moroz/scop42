@@ -23,6 +23,8 @@ class App {
 	private:
 		void processInput(float deltaTime);
 		void renderFrame();
+		void initialize();
+		void releaseGraphicsResources() noexcept;
 
 		Window &window_;
 		const Mesh &mesh_;

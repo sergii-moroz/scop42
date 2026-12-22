@@ -1,9 +1,10 @@
 #include "mesh.hpp"
 
 #include <algorithm>
-#include <iostream>
 #include <fstream>
+#include <limits>
 #include <sstream>
+#include <stdexcept>
 #include <unordered_map>
 
 Mesh::Mesh() = default;
@@ -15,8 +16,7 @@ bool Mesh::loadObj(const std::string &filepath) {
 
 	std::ifstream file(filepath);
 	if (!file.is_open()) {
-		std::cerr << "Error: Could not open OBJ file: " << filepath << std::endl;
-		return false;
+		throw std::runtime_error("Could not open OBJ file: " + filepath);
 	}
 
 	std::vector<Vector3> tempPositions;
@@ -26,7 +26,9 @@ bool Mesh::loadObj(const std::string &filepath) {
 	unsigned int faceId = 0;
 
 	std::string line;
+	size_t lineNumber = 0;
 	while (std::getline(file, line)) {
+		++lineNumber;
 		size_t commentPos = line.find('#');
 		if (commentPos != std::string::npos) {
 			line.erase(commentPos);
@@ -40,23 +42,60 @@ bool Mesh::loadObj(const std::string &filepath) {
 
 		if (keyword == "v") {
 			Vector3 pos;
-			if (iss >> pos.x >> pos.y >> pos.z) {
-				tempPositions.push_back(pos);
+			if (!(iss >> pos.x >> pos.y >> pos.z)) {
+				throw std::runtime_error(
+					"Invalid vertex position in OBJ '" + filepath + "' at line "
+					+ std::to_string(lineNumber));
 			}
+			tempPositions.push_back(pos);
 		} else if (keyword == "vt") {
 			Vec2 uv{};
-			if (iss >> uv.u) {
-				iss >> uv.v;
-				tempTexCoors.push_back(uv);
+			std::string coordinate;
+			if (!(iss >> coordinate)) {
+				throw std::runtime_error(
+					"Invalid texture coordinate in OBJ '" + filepath + "' at line "
+					+ std::to_string(lineNumber));
 			}
+			std::istringstream uStream(coordinate);
+			if (!(uStream >> uv.u) || uStream.peek() != std::char_traits<char>::eof()) {
+				throw std::runtime_error(
+					"Invalid texture coordinate in OBJ '" + filepath + "' at line "
+					+ std::to_string(lineNumber));
+			}
+			if (iss >> coordinate) {
+				std::istringstream vStream(coordinate);
+				if (!(vStream >> uv.v)
+					|| vStream.peek() != std::char_traits<char>::eof()) {
+					throw std::runtime_error(
+						"Invalid texture coordinate in OBJ '" + filepath + "' at line "
+						+ std::to_string(lineNumber));
+				}
+			}
+			tempTexCoors.push_back(uv);
 		} else if (keyword == "f") {
 			uniqueVertexMap.clear();
 			std::vector<unsigned int> faceIndeces;
 			std::string token;
 
 			while (iss >> token) {
-				IndexPair pair = parseFaceToken(token, tempPositions.size(), tempTexCoors.size());
-				if (pair.posIdx < 0 || static_cast<size_t>(pair.posIdx) >= tempPositions.size()) continue;
+				IndexPair pair;
+				try {
+					pair = parseFaceToken(token, tempPositions.size(), tempTexCoors.size());
+				} catch (const std::invalid_argument &error) {
+					throw std::runtime_error(
+						"Invalid face index in OBJ '" + filepath + "' at line "
+						+ std::to_string(lineNumber) + ": " + error.what());
+				} catch (const std::out_of_range &error) {
+					throw std::runtime_error(
+						"Face index out of range in OBJ '" + filepath + "' at line "
+						+ std::to_string(lineNumber) + ": " + error.what());
+				}
+				if (pair.posIdx < 0
+					|| static_cast<size_t>(pair.posIdx) >= tempPositions.size()) {
+					throw std::runtime_error(
+						"Invalid vertex index in OBJ '" + filepath + "' at line "
+						+ std::to_string(lineNumber));
+				}
 
 				// Pack two 32-bit ints into one 64-bit key for fast lookup
 				uint64_t key = (static_cast<uint64_t>(static_cast<uint32_t>(pair.posIdx)) << 32) |
@@ -66,6 +105,10 @@ bool Mesh::loadObj(const std::string &filepath) {
 				if (it != uniqueVertexMap.end()) {
 					faceIndeces.push_back(it->second);
 				} else {
+					if (vertices_.size()
+						> static_cast<size_t>(std::numeric_limits<unsigned int>::max())) {
+						throw std::runtime_error("OBJ has too many vertices: " + filepath);
+					}
 					Vertex vert{};
 					vert.position = tempPositions[pair.posIdx];
 					vert.faceId = faceId;
@@ -83,7 +126,12 @@ bool Mesh::loadObj(const std::string &filepath) {
 				}
 			} // while end
 
-			if (faceIndeces.size() >= 3) {
+			if (faceIndeces.size() < 3) {
+				throw std::runtime_error(
+					"Face has fewer than three vertices in OBJ '" + filepath
+					+ "' at line " + std::to_string(lineNumber));
+			}
+			{
 				const Vector3 &origin = vertices_[faceIndeces[0]].position;
 				const Vector3 &point1 = vertices_[faceIndeces[1]].position;
 				const Vector3 &point2 = vertices_[faceIndeces[2]].position;
@@ -106,6 +154,9 @@ bool Mesh::loadObj(const std::string &filepath) {
 			++faceId;
 		}
 	} // while end
+	if (file.bad()) {
+		throw std::runtime_error("Error reading OBJ file: " + filepath);
+	}
 
 	if (!vertices_.empty()
 		&& std::find(vertexHasTexCoords.begin(), vertexHasTexCoords.end(), false) != vertexHasTexCoords.end()) {
@@ -165,8 +216,23 @@ bool Mesh::loadObj(const std::string &filepath) {
 
 int Mesh::resolveIndex(const std::string &str, size_t listeSize) {
 	if (str.empty()) return -1;
-	int idx = std::stoi(str);
-	return (idx < 0) ? static_cast<int>(listeSize) + idx : idx - 1;
+	size_t parsedLength = 0;
+	const int idx = std::stoi(str, &parsedLength);
+	if (parsedLength != str.size() || idx == 0) {
+		throw std::invalid_argument("OBJ indices must be complete, non-zero integers");
+	}
+	if (listeSize > static_cast<size_t>(std::numeric_limits<int>::max())) {
+		throw std::out_of_range("Too many OBJ attributes");
+	}
+
+	const long long resolvedIndex = idx < 0
+		? static_cast<long long>(listeSize) + idx
+		: static_cast<long long>(idx) - 1;
+	if (resolvedIndex < 0
+		|| static_cast<size_t>(resolvedIndex) >= listeSize) {
+		throw std::out_of_range("OBJ index references an unavailable attribute");
+	}
+	return static_cast<int>(resolvedIndex);
 }
 
 IndexPair Mesh::parseFaceToken(const std::string &token, size_t posCount, size_t uvCount) {

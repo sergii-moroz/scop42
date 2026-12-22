@@ -29,8 +29,9 @@ class Shader {
 		static std::string readSourceFile(const char *shaderPath);
 		static GLuint compile(GLenum type, const std::string &source);
 		static GLuint link(GLuint vertexShader, GLuint fragmentShader);
+		GLint uniformLocation(const std::string &name) const;
 
-		GLuint ID;
+		GLuint ID = 0;
 };
 
 #endif

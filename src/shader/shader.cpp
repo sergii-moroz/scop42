@@ -1,7 +1,7 @@
 #include "shader.hpp"
 #include <fstream>
 #include <sstream>
-#include <iostream>
+#include <stdexcept>
 
 Shader::Shader(const char *vertexPath, const char *fragmentPath) {
 	std::string vertexCode = readSourceFile(vertexPath);
@@ -13,10 +13,11 @@ Shader::Shader(const char *vertexPath, const char *fragmentPath) {
 		vertexShader = compile(GL_VERTEX_SHADER, vertexCode);
 		fragmentShader = compile(GL_FRAGMENT_SHADER, fragmentCode);
 		ID = link(vertexShader, fragmentShader);
-	} catch (const std::runtime_error &e) {
-		std::cerr << e.what() << std::endl;
+	} catch (...) {
 		if (vertexShader) glDeleteShader(vertexShader);
 		if (fragmentShader) glDeleteShader(fragmentShader);
+		if (ID) glDeleteProgram(ID);
+		ID = 0;
 		throw;
 	}
 
@@ -25,9 +26,9 @@ Shader::Shader(const char *vertexPath, const char *fragmentPath) {
 }
 
 Shader::~Shader() {
-	std::cerr << "Shader destructor called for program ID: " << ID << std::endl;
-	if (ID)
+	if (ID != 0) {
 		glDeleteProgram(ID);
+	}
 }
 
 Shader::Shader(Shader &&other) noexcept : ID(other.ID) {
@@ -45,6 +46,9 @@ Shader& Shader::operator=(Shader &&other) noexcept {
 }
 
 std::string Shader::readSourceFile(const char *path) {
+	if (path == nullptr) {
+		throw std::invalid_argument("Shader file path must not be null");
+	}
 	std::ifstream file(path, std::ios::in | std::ios::binary);
 	if (!file) {
 		throw std::runtime_error(std::string("Failed to open shader file: ") + path);
@@ -58,7 +62,6 @@ std::string Shader::readSourceFile(const char *path) {
 }
 
 GLuint Shader::compile(GLenum type, const std::string &source) {
-	std::cout << "Compiling shader of type: " << (type == GL_VERTEX_SHADER ? "VERTEX" : "FRAGMENT") << std::endl;
 	GLuint shader = glCreateShader(type);
 	if (shader == 0) {
 		throw std::runtime_error(std::string("Failed to create shader") + (type == GL_VERTEX_SHADER ? " (vertex)" : " (fragment)"));
@@ -103,13 +106,21 @@ void Shader::use() {
 }
 
 void Shader::setBool(const std::string &name, bool value) const {
-	glUniform1i(glGetUniformLocation(ID, name.c_str()), (int)value);
+	glUniform1i(uniformLocation(name), static_cast<int>(value));
 }
 
 void Shader::setInt(const std::string &name, int value) const {
-	glUniform1i(glGetUniformLocation(ID, name.c_str()), value);
+	glUniform1i(uniformLocation(name), value);
 }
 
 void Shader::setFloat(const std::string &name, float value) const {
-	glUniform1f(glGetUniformLocation(ID, name.c_str()), value);
+	glUniform1f(uniformLocation(name), value);
+}
+
+GLint Shader::uniformLocation(const std::string &name) const {
+	const GLint location = glGetUniformLocation(ID, name.c_str());
+	if (location == -1) {
+		throw std::runtime_error("Shader uniform not found: " + name);
+	}
+	return location;
 }
