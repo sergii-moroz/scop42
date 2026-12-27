@@ -15,6 +15,7 @@ const int WINDOW_WIDTH = 800;
 const int WINDOW_HEIGHT = 600;
 const char *WINDOW_TITLE = "Scop";
 const char *TEXTURE_PATH = "resources/textures/fabric080.bmp";
+const char *OBJECT_DIR = "resources/objects/";
 }
 
 int main(int argc, char **argv) {
@@ -25,7 +26,7 @@ int main(int argc, char **argv) {
 
 	try {
 		Mesh mesh;
-		const std::string meshPath = std::string("resources/objects/") + argv[1];
+		const std::string meshPath = std::string(OBJECT_DIR) + argv[1];
 		if (!mesh.loadObj(meshPath)) {
 			throw std::runtime_error("Failed to load mesh: " + meshPath);
 		}
