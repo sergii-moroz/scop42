@@ -14,7 +14,7 @@ namespace {
 const int WINDOW_WIDTH = 800;
 const int WINDOW_HEIGHT = 600;
 const char *WINDOW_TITLE = "Scop";
-const char *TEXTURE_PATH = "resources/textures/trex.bmp";
+const char *TEXTURE_PATH = "resources/textures/fabric080.bmp";
 }
 
 int main(int argc, char **argv) {
