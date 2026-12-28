@@ -3,7 +3,7 @@
 
 class InitGlfw {
 
-	public:
+public:
 
 	InitGlfw();
 	~InitGlfw();
@@ -12,10 +12,6 @@ class InitGlfw {
 	InitGlfw & operator=(const InitGlfw &) = delete;
 
 	static void glfwErrorCallback(int code, const char *description);
-
-	private:
-
-	void glfw();
 
 };
 
