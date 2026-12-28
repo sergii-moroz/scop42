@@ -4,7 +4,7 @@
 #include<GLFW/glfw3.h>
 
 class Window {
-	public:
+public:
 	Window() = delete;
 	~Window();
 
@@ -20,12 +20,9 @@ class Window {
 	GLFWwindow *getPointer() const;
 
 	static void framebufferSizeCallback(GLFWwindow *, int width, int height);
-
 	static void keyCallback(GLFWwindow *window, int key, int scancode, int action, int mods);
-	// static void scrollCallback(GLFWwindow *window, double xoffset, double yoffset);
-	// static void cursorPosCallback(GLFWwindow *, double xPosIn, double yPosIn);
 
-	private:
+private:
 	GLFWwindow *window_ = nullptr;
 	int framebufferWidth_;
 	int framebufferHeight_;
